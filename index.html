@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>오늘의 운동 결과</title>
+<style>
+  /* 시니어 아쿠아 재활 운동 — QR 결과 페이지(정적, 서버 없음).
+     QR 주소의 # 뒤 토큰을 읽어 결과만 보여 준다. 토큰은 서버로 전송되지 않는다(# 뒤는 웹서버 기록에 남지 않음). */
+  :root {
+    --bg: #EFF7F6; --card: #FFFFFF; --ink: #173443; --soft: #3C5A67; --teal: #126C75;
+    --teal-soft: #DCEFEE; --warn-bg: #FCEFD2; --warn: #8A5A12; --line: #D3E3E1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1D22; --card: #182A30; --ink: #EAF4F3; --soft: #B9CFCC; --teal: #5CC6C9;
+      --teal-soft: #1E3A3E; --warn-bg: #3A2F17; --warn: #F2C66D; --line: #2A4046;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 22px; line-height: 1.5; -webkit-text-size-adjust: 100%; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--teal); font-weight: 700; font-size: 18px; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  h1 { font-size: 34px; line-height: 1.25; margin: 10px 0 4px; }
+  .date { color: var(--soft); font-size: 20px; margin: 0 0 18px; }
+  .stats { display: grid; gap: 12px; }
+  .stat { background: var(--card); border-radius: 20px; padding: 16px 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .stat span { font-size: 20px; color: var(--soft); white-space: nowrap; }
+  .stat b { font-size: 40px; line-height: 1.1; letter-spacing: -0.5px; text-align: right; }
+  .stat b small { font-size: 24px; font-weight: 700; margin-left: 2px; }
+  h2 { font-size: 24px; margin: 26px 0 10px; color: var(--teal); }
+  .sub { margin: -6px 0 10px; color: var(--soft); font-size: 18px; }
+  .cycles { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .cycles li { background: var(--card); border-radius: 16px; padding: 14px 18px; border-left: 8px solid var(--teal); }
+  .cycles li.stopped { border-left-color: var(--warn); }
+  .cycles .name { font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cycles .detail { color: var(--soft); font-size: 20px; }
+  .tag { font-size: 16px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
+  .cheer { margin: 26px 0 0; background: var(--teal-soft); color: var(--teal); border-radius: 20px; padding: 18px 20px; font-size: 26px; font-weight: 700; text-align: center; }
+  .note { font-size: 18px; color: var(--soft); margin: 18px 4px 0; }
+  .notice { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 12px 16px; font-size: 18px; margin: 0 0 14px; }
+  .error { background: var(--card); border-radius: 20px; padding: 24px 20px; margin-top: 16px; }
+  .error p { margin: 8px 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="currentColor" opacity=".15"/><path d="M7 17c3-5 9-7 14-3l4-3v10l-4-3c-5 4-11 2-14-1z" fill="currentColor"/><circle cx="12" cy="15.5" r="1.4" fill="#fff"/></svg>
+    시니어 아쿠아 재활 운동
+  </div>
+
+  <section id="result" hidden>
+    <h1 id="title">오늘의 운동 결과</h1>
+    <p class="date" id="date"></p>
+    <p class="notice" id="expired" hidden>이 기록은 만든 지 하루가 지났어요. 내용은 그대로 볼 수 있어요.</p>
+    <div class="stats">
+      <div class="stat"><span>총 운동 시간</span><b id="time"></b></div>
+      <div class="stat"><span>총 칼로리</span><b id="kcal"></b></div>
+      <div class="stat"><span>잡은 물고기</span><b id="fish"></b></div>
+    </div>
+    <div id="cycleBox" hidden>
+      <h2 id="cycleHead"></h2>
+      <p class="sub" id="cycleSub" hidden></p>
+      <ul class="cycles" id="cycles"></ul>
+    </div>
+    <p class="cheer" id="cheer">정말 잘하셨어요!<br>내일 또 만나요</p>
+    <p class="note">이 화면을 캡처해 두시면 기록을 보관할 수 있어요.<br>건강 앱에 저장하는 기능은 준비 중이에요.</p>
+  </section>
+
+  <section id="error" class="error" hidden>
+    <h1>기록을 읽지 못했어요</h1>
+    <p>운동 기기 결과 화면의 QR을 다시 찍어 주세요.</p>
+    <p class="note">계속 안 되면 운동실 관리자에게 알려 주세요.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // 토큰 찾기: …/index.html#토큰 (기본) · ?t=토큰 · …/r/토큰
+  function findToken() {
+    var h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (h) return h;
+    var m = /[?&]t=([^&]+)/.exec(location.search);
+    if (m) return decodeURIComponent(m[1]);
+    var seg = location.pathname.split("/").pop();
+    return /^[12]\./.test(seg) ? seg : "";
+  }
+
+  var B64_22 = /^[A-Za-z0-9_-]{22}$/;
+  var INT = /^\d{1,9}$/;
+  var UNIX = /^\d{1,12}$/;
+
+  function item(sid, t, k, f, st) {
+    if (!B64_22.test(sid) || !INT.test(t) || !INT.test(k) || !INT.test(f) || "cie".indexOf(st) < 0 || st.length !== 1) return null;
+    return { seconds: +t, kcalTenths: +k, fish: +f, status: st };
+  }
+
+  // 버전 1: 1.{sid}.{did}.{iat}.{exp}.{kid}.{t}.{k}.{f}.{st}.{sig}  (사이클 한 건)
+  // 버전 2: 2.{bid}.{did}.{iat}.{exp}.{kid}.{sid~t~k~f~st!…}.{sig}  (오늘 합계)
+  function parse(token) {
+    var p = token.split(".");
+    if (p[0] === "1" && p.length === 11) {
+      var one = item(p[1], p[6], p[7], p[8], p[9]);
+      if (!one || !UNIX.test(p[3]) || !UNIX.test(p[4])) return null;
+      return { kind: 1, iat: +p[3], exp: +p[4], items: [one] };
+    }
+    if (p[0] === "2" && p.length === 8) {
+      if (!B64_22.test(p[1]) || !UNIX.test(p[3]) || !UNIX.test(p[4])) return null;
+      var list = p[6].split("!");
+      if (list.length < 1 || list.length > 8) return null;
+      var items = [];
+      for (var i = 0; i < list.length; i++) {
+        var f = list[i].split("~");
+        if (f.length !== 5) return null;
+        var it = item(f[0], f[1], f[2], f[3], f[4]);
+        if (!it) return null;
+        items.push(it);
+      }
+      return { kind: 2, iat: +p[3], exp: +p[4], items: items };
+    }
+    return null;
+  }
+
+  function duration(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    if (m === 0) return s + "초";
+    return m + "분" + (s ? " " + s + "초" : "");
+  }
+  function bigDuration(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    if (m === 0) return s + "<small>초</small>";
+    return m + "<small>분</small>" + (s ? " " + s + "<small>초</small>" : "");
+  }
+  function dateText(unix) {
+    var d = new Date(unix * 1000);
+    var days = ["일", "월", "화", "수", "목", "금", "토"];
+    var h = d.getHours(), ap = h < 12 ? "오전" : "오후", h12 = h % 12 === 0 ? 12 : h % 12;
+    return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ") "
+      + ap + " " + h12 + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function el(id) { return document.getElementById(id); }
+
+  var r = parse(findToken());
+  if (!r) { el("error").hidden = false; return; }
+
+  var sec = 0, kt = 0, fish = 0, done = 0;
+  r.items.forEach(function (x) { sec += x.seconds; kt += x.kcalTenths; fish += x.fish; if (x.status === "c") done++; });
+
+  el("title").textContent = r.kind === 2 ? "오늘의 운동 결과" : (done ? "운동을 마쳤어요" : "여기까지 잘하셨어요");
+  el("date").textContent = dateText(r.iat);
+  el("expired").hidden = Date.now() / 1000 <= r.exp;
+  el("time").innerHTML = bigDuration(sec);
+  el("kcal").innerHTML = (kt / 10).toFixed(1) + "<small> kcal</small>";
+  el("fish").innerHTML = fish + "<small>마리</small>";
+  if (r.kind === 1) {
+    el("time").parentNode.firstElementChild.textContent = "운동 시간";
+    el("kcal").parentNode.firstElementChild.textContent = "추정 칼로리";
+  }
+
+  if (r.kind === 2) {
+    el("cycleBox").hidden = false;
+    el("cycleHead").textContent = "모두 " + r.items.length + "사이클";
+    if (done < r.items.length) {
+      el("cycleSub").hidden = false;
+      el("cycleSub").textContent = "끝까지 마친 사이클 " + done + "개";
+    }
+    var ul = el("cycles");
+    r.items.forEach(function (x, i) {
+      var li = document.createElement("li");
+      if (x.status !== "c") li.className = "stopped";
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = (i + 1) + "번째 사이클";
+      if (x.status !== "c") {
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = x.status === "e" ? "기기 멈춤" : "중간에 멈춤";
+        name.appendChild(tag);
+      }
+      var d = document.createElement("div");
+      d.className = "detail";
+      d.textContent = duration(x.seconds) + " · " + (x.kcalTenths / 10).toFixed(1) + " kcal · 물고기 " + x.fish + "마리";
+      li.appendChild(name);
+      li.appendChild(d);
+      ul.appendChild(li);
+    });
+  }
+  el("result").hidden = false;
+})();
+</script>
+</body>
+</html>
