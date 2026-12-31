@@ -1,0 +1,19 @@
+/* 따뜻한 아이보리 색 모음 — 앱과 관리자 웹이 같이 쓴다. 색을 바꿀 때는 여기만 고친다. */
+:root {
+  color-scheme: light;
+  --bg: #FAF3E3; --deep: #F2E6CC; --card: #FFFCF5; --line: #E6D9BE; --rule: #EFE5CF;
+  --ink: #38291B; --soft: #6A563F;
+  --main: #7A4A20; --main-press: #633A17; --on-main: #FFFAF0;
+  --honey: #B8742A; --honey-soft: #F6E4C1; --honey-ink: #70440F;
+  --good: #4C6636; --good-soft: #E6EBD3; --stop: #9C3B26; --stop-soft: #F8E0D5;
+  --eye: #FFFCF5;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere;
+  font-family: "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--honey); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
